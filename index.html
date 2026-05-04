@@ -1,0 +1,382 @@
+# NBA
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 NBA 季後賽 | 巔峰決戰分析面板</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@300;500;900&family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-ultra: #000510; /* 極致暗藍 */
+            --bg-glass: rgba(10, 25, 50, 0.7);
+            --accent-gold: #FFD700; /* 亮金黃 */
+            --accent-cyan: #00D4FF;
+            --text-pure: #FFFFFF;
+            --text-ghost: #A0AEC0;
+            --gradient-gold: linear-gradient(135deg, #FFD700 0%, #B8860B 100%);
+            --glow-gold: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--accent-gold); border-radius: 3px; }
+
+        body {
+            background-color: var(--bg-ultra);
+            color: var(--text-pure);
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% -20%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+                url("https://www.transparenttextures.com/patterns/carbon-fibre.png");
+        }
+
+        .container { max-width: 1300px; margin: 0 auto; padding: 40px 20px; }
+
+        /* --- Header --- */
+        .hero {
+            text-align: center;
+            padding: 60px 0;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            margin-bottom: 40px;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', cursive;
+            font-size: clamp(80px, 15vw, 150px);
+            line-height: 0.9;
+            background: var(--gradient-gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 5px;
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.2));
+        }
+
+        .live-tag {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-family: 'Oswald';
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .live-tag::before {
+            content: "";
+            width: 8px; height: 8px;
+            background: #FF0000;
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 10px #FF0000;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* --- Matchup Grid --- */
+        .matchup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 30px;
+        }
+
+        .match-card {
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 30px;
+            backdrop-filter: blur(20px);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .match-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent-gold);
+            box-shadow: var(--glow-gold);
+        }
+
+        .match-card::after {
+            content: "VIEW ANALYSIS";
+            position: absolute;
+            bottom: -50px; left: 0; width: 100%;
+            background: var(--accent-gold);
+            color: var(--bg-ultra);
+            text-align: center;
+            padding: 10px 0;
+            font-family: 'Oswald';
+            font-weight: 700;
+            transition: 0.3s;
+        }
+
+        .match-card:hover::after { bottom: 0; }
+
+        .vs-zone {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .team { text-align: center; flex: 1; }
+        .team img { 
+            width: 90px; height: 90px; 
+            object-fit: contain; 
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+        }
+
+        .team-name { font-family: 'Oswald'; font-weight: 700; font-size: 24px; color: var(--accent-gold); }
+        .seed { color: var(--text-ghost); font-size: 14px; }
+
+        .vs-text {
+            font-family: 'Bebas Neue';
+            font-size: 40px;
+            color: var(--text-pure);
+            opacity: 0.3;
+            padding: 0 20px;
+        }
+
+        /* --- Analysis Modal --- */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 1000;
+            display: none;
+            padding: 40px 20px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #0a1932 0%, #000510 100%);
+            border: 1px solid var(--accent-gold);
+            border-radius: 30px;
+            padding: 50px;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute; top: 30px; right: 30px;
+            font-size: 40px; color: var(--accent-gold);
+            cursor: pointer; background: none; border: none;
+        }
+
+        .star-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .star-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .star-card:hover { border-color: var(--accent-gold); background: rgba(255,215,0,0.05); }
+
+        .star-img {
+            width: 100%; aspect-ratio: 1;
+            border-radius: 15px;
+            object-fit: cover;
+            background: #112244;
+            margin-bottom: 15px;
+        }
+
+        .expert-analysis {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .analysis-item {
+            background: rgba(255,215,0,0.05);
+            padding: 25px;
+            border-left: 4px solid var(--accent-gold);
+            border-radius: 0 15px 15px 0;
+        }
+
+        .analysis-item h4 { color: var(--accent-gold); font-family: 'Oswald'; margin-bottom: 10px; text-transform: uppercase; }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .expert-analysis { grid-template-columns: 1fr; }
+            .modal-content { padding: 30px 15px; }
+            .hero-title { font-size: 60px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="hero">
+        <div class="live-tag">LIVE · 2026 SEMIFINALS</div>
+        <h1 class="hero-title">NBA PLAYOFFS</h1>
+        <p style="letter-spacing: 10px; font-weight: 300; color: var(--text-ghost);">八強巔峰決戰實時面板</p>
+    </div>
+
+    <div class="matchup-grid" id="mainGrid">
+        <!-- JS will populate cards here to ensure no errors -->
+    </div>
+</div>
+
+<!-- Detailed Modal -->
+<div class="modal" id="analysisModal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModal()">×</button>
+        <div id="modalHeader"></div>
+        
+        <h3 style="font-family: 'Oswald'; letter-spacing: 2px; margin-bottom: 20px; border-bottom: 2px solid var(--accent-gold); display: inline-block;">核心球星對壘 / KEY MATCHUPS</h3>
+        <div class="star-box" id="starContainer"></div>
+
+        <div class="expert-analysis" id="expertContainer"></div>
+    </div>
+</div>
+
+<script>
+    const matchups = [
+        {
+            id: "knicks_76ers",
+            conf: "East",
+            t1: { name: "KNICKS", seed: 3, logo: "https://upload.wikimedia.org/wikipedia/en/2/25/New_York_Knicks_logo.svg", star: { name: "Jalen Brunson", id: "1628384" } },
+            t2: { name: "76ERS", seed: 7, logo: "https://upload.wikimedia.org/wikipedia/en/0/0e/Philadelphia_76ers_logo.svg", star: { name: "Tyrese Maxey", id: "1630178" } },
+            expert: {
+                tactic: "尼克主打 Towns 的外圍拉開空間能力，強迫 Embiid 離開禁區。",
+                variable: "Mitchell Robinson 的回歸將決定尼克第二次進攻的機會。",
+                prediction: "NYK 4 - 2 PHI (依賴主場 Madison Square Garden 的窒息防守)"
+            }
+        },
+        {
+            id: "thunder_lakers",
+            conf: "West",
+            t1: { name: "THUNDER", seed: 1, logo: "https://upload.wikimedia.org/wikipedia/en/5/5c/Oklahoma_City_Thunder_logo.svg", star: { name: "Shai G.A.", id: "1628983" } },
+            t2: { name: "LAKERS", seed: 4, logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Los_Angeles_Lakers_logo.svg/200px-Los_Angeles_Lakers_logo.svg.png", star: { name: "LeBron James", id: "2544" } },
+            expert: {
+                tactic: "雷霆將使用車輪戰輪番消耗 LeBron，利用 SGA 的無解單打收割比賽。",
+                variable: "Luka Doncic 的傷勢若恢復，湖人的進攻體系將會完全不同。",
+                prediction: "OKC 4 - 1 LAL (雷霆的運動能力與深度壓倒老化湖人)"
+            }
+        },
+        {
+            id: "spurs_wolves",
+            conf: "West",
+            t1: { name: "SPURS", seed: 2, logo: "https://upload.wikimedia.org/wikipedia/en/a/a2/San_Antonio_Spurs.svg", star: { name: "V. Wembanyama", id: "1641705" } },
+            t2: { name: "WOLVES", seed: 6, logo: "https://upload.wikimedia.org/wikipedia/en/c/c2/Minnesota_Timberwolves_logo.svg", star: { name: "Anthony Edwards", id: "1630162" } },
+            expert: {
+                tactic: "馬刺利用 Wembanyama 的超長防守範圍徹底封鎖灰狼雙塔的內線進攻。",
+                variable: "Anthony Edwards 的單兵爆發力是否能在馬刺防線中撕出裂口。",
+                prediction: "SAS 4 - 3 MIN (Wemby 在搶七大戰的統治力將帶領馬刺晉級)"
+            }
+        },
+        {
+            id: "pistons_cavs",
+            conf: "East",
+            t1: { name: "PISTONS", seed: 1, logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Detroit_Pistons_logo.svg/200px-Detroit_Pistons_logo.svg.png", star: { name: "Cade Cunningham", id: "1630595" } },
+            t2: { name: "CAVALIERS", seed: 4, logo: "https://upload.wikimedia.org/wikipedia/en/4/4b/Cleveland_Cavaliers_logo.svg", star: { name: "Donovan Mitchell", id: "1628378" } },
+            expert: {
+                tactic: "活塞以 Cade 為核心發動慢節奏陣地戰，最大化他們的身體對抗優勢。",
+                variable: "騎士的外線三分手感決定他們是否能打破活塞的鐵血聯防。",
+                prediction: "DET 4 - 2 CLE (底特律的防守強度是騎士無法承受之重)"
+            }
+        }
+    ];
+
+    function init() {
+        const grid = document.getElementById('mainGrid');
+        matchups.forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'match-card';
+            card.onclick = () => openModal(m.id);
+            card.innerHTML = `
+                <div style="font-family:'Oswald'; color:var(--accent-gold); font-size:12px; margin-bottom:15px;">${m.conf.toUpperCase()} CONFERENCE SEMIFINALS</div>
+                <div class="vs-zone">
+                    <div class="team">
+                        <img src="${m.t1.logo}" alt="">
+                        <div class="seed">#${m.t1.seed}</div>
+                        <div class="team-name">${m.t1.name}</div>
+                    </div>
+                    <div class="vs-text">VS</div>
+                    <div class="team">
+                        <img src="${m.t2.logo}" alt="">
+                        <div class="seed">#${m.t2.seed}</div>
+                        <div class="team-name">${m.t2.name}</div>
+                    </div>
+                </div>
+                <div style="font-size:13px; color:var(--text-ghost); text-align:center;">點擊進入專家深度解析</div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function openModal(id) {
+        const m = matchups.find(item => item.id === id);
+        const modal = document.getElementById('analysisModal');
+        
+        document.getElementById('modalHeader').innerHTML = `
+            <h2 style="font-family:'Bebas Neue'; font-size:60px; color:var(--accent-gold);">${m.t1.name} <span style="color:white; font-size:30px;">vs</span> ${m.t2.name}</h2>
+            <p style="color:var(--text-ghost); margin-bottom:30px;">2026 SERIES ANALYSIS BY EXPERTS</p>
+        `;
+
+        document.getElementById('starContainer').innerHTML = `
+            <div class="star-card">
+                <img class="star-img" src="https://cdn.nba.com/headshots/nba/latest/260x190/${m.t1.star.id}.png" onerror="this.src='${m.t1.logo}'">
+                <div style="font-weight:900;">${m.t1.star.name}</div>
+                <div style="color:var(--accent-gold); font-size:12px;">KEY PLAYER / ${m.t1.name}</div>
+            </div>
+            <div class="star-card">
+                <img class="star-img" src="https://cdn.nba.com/headshots/nba/latest/260x190/${m.t2.star.id}.png" onerror="this.src='${m.t2.logo}'">
+                <div style="font-weight:900;">${m.t2.star.name}</div>
+                <div style="color:var(--accent-gold); font-size:12px;">KEY PLAYER / ${m.t2.name}</div>
+            </div>
+        `;
+
+        document.getElementById('expertContainer').innerHTML = `
+            <div class="analysis-item">
+                <h4>戰術核心 / Tactical Focus</h4>
+                <p style="font-size:14px; line-height:1.6;">${m.expert.tactic}</p>
+            </div>
+            <div class="analysis-item">
+                <h4>關鍵變數 / X-Factor</h4>
+                <p style="font-size:14px; line-height:1.6;">${m.expert.variable}</p>
+            </div>
+            <div class="analysis-item" style="grid-column: 1 / -1; background:rgba(255,255,255,0.05); border-left: 4px solid white;">
+                <h4 style="color:white;">專家最終預測 / FINAL PREDICTION</h4>
+                <p style="font-size:20px; font-weight:900; color:var(--accent-gold);">${m.expert.prediction}</p>
+            </div>
+        `;
+
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        document.getElementById('analysisModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    window.onclick = e => { if(e.target.className === 'modal') closeModal(); }
+
+    init();
+</script>
+</body>
+</html>
